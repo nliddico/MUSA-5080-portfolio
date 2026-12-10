@@ -67,7 +67,7 @@ poverty_raw %>%
   select(GEOID, NAME, period, totalE, below_povertyE)
 ```
 
-[WRITE: Fifteen tract-years came back with no poverty rate, and every one of them had zero people in the poverty universe, so the rate is 0 divided by 0, which doe snot give us a real number. These are places where basically nobody lives, like parks, the airport, or industrial areas, so there's no poverty rate to measure. I removed them before calculating reliability and change, since leaving them in would add blanks without telling us anything about where people actually live.]
+Fifteen tract-years came back with no poverty rate, and every one of them had zero people in the poverty universe, so the rate is 0 divided by 0, which doe snot give us a real number. These are places where basically nobody lives, like parks, the airport, or industrial areas, so there's no poverty rate to measure. I removed them before calculating reliability and change, since leaving them in would add blanks without telling us anything about where people actually live.
 
 ```{r}
 # Same filter(total_popE > 0) 
