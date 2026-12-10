@@ -160,7 +160,7 @@ lead_clean %>%
   count(GEOID) %>%
   filter(n > 1)
 ```
-# Exploratory Data Analysis
+### Exploratory Data Analysis
 
 Most tracts have low elevated-lead rates, with a long tail of high-rate tracts. Tracts with few children screened have the most extreme rates, which is why we flag small samples.
 
@@ -228,7 +228,7 @@ ggplot(
   )
 ```
 
-# Train/test split
+### Train/test split
 We kept only tracts where at least one child was screened (372 tracts), since a tract with no screening has no rate to predict. We randomly split them 80/20 (297 training, 75 test) so the split is the same every time, and set the test tracts aside until the final model.
 
 ```{r}
@@ -247,7 +247,9 @@ test  <- lead_model %>% filter(split == "test")
 ```
 
 
+
 ## Part 2: Predictors
+
 Each predictor connects to a known way children are exposed to lead. All were joined to the lead data by census tract ID.
 
 | Predictor | What it captures | Source |
@@ -445,7 +447,7 @@ race_2015 <- get_acs(
     percent_hispanic = (hispanic_latino / total_population) * 100
   )
 ```
-#Join ACS to model
+### Join ACS to model
 ```{r}
 lead_model <- lead_model %>%
   left_join(st_drop_geometry(buildings_before_1980) %>% select(GEOID, percent_before_1980), by = "GEOID") %>%
@@ -647,7 +649,7 @@ train <- lead_model %>% filter(split == "train")
 test  <- lead_model %>% filter(split == "test")
 ```
 
-# Part 3: Model Building
+## Part 3: Model Building
 
 Our outcome is a continuous rate, so we used linear regression. We started with a one-predictor baseline and added predictors in groups, recording CV RMSE and Moran's I on the residuals.
 
@@ -760,7 +762,7 @@ tibble(model = c("t1 (dropped)", "t2 (dropped)"),
 ```
 % children under 5 barely changed the error (2.868 → 2.852), so we left it out. % Black lowered the error noticeably (2.852 → 2.627). That means that even after accounting for housing, pipes and poverty, majority-Black neighborhoods have higher lead rates than our other predictors explain, likely reflecting a long history of disinvestment those variables don't fully capture. We chose not to include race in the final model, because a city tool that targets inspections by a neighborhood's race is hard to defend. Instead we use it to check the model's fairness.
 
-# Final Model
+## Part 4: Final Model
 
 ```{r}
 
@@ -787,7 +789,7 @@ model_log <- model_log %>%
           )
 ```
 
-# Test RMSE
+### Test RMSE
 
 On the 75 held-out test tracts, the model's typical miss (2.82 points) is close to its cross-validated error (2.70), so it works on neighborhoods it hasn't seen.
 ```{r}
@@ -802,7 +804,7 @@ c(cv_rmse = cv_rmse(f7, train), test_rmse = test_rmse)
 ```
 
 
-## Part 4: Where it fails, and who pays
+## Part 5: Where it fails, and who pays
 
 ```{r}
 train_final <- train %>%
