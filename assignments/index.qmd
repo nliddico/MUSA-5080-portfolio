@@ -3,12 +3,12 @@ title: "Assignments"
 description: "Graded work for MUSA 5080."
 listing:
   contents:
-    - "assignment2  (1).qmd"
+    - "Assignment_2.qmd"
     - "Assignment_3.qmd"
-    - "Assignment_4_ (1).qmd"
+    - "Assignment_4.qmd"
     - "Assignment_5.qmd"
-    - "A6_parole_reform.qmd"
-    - "v6final-assignment.qmd"
+    - "Assignment_6.qmd"
+    - "Final_Challenge.qmd"
   sort: false
   type: default
   fields: [title, date, description]
