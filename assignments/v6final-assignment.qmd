@@ -1,5 +1,5 @@
 ---
-title: "Assignment 6: Predicting Childhood Lead Hotspots in Philadelphia"
+title: "Final Challenge: Predicting Childhood Lead Hotspots in Philadelphia"
 subtitle: "MUSA 5080 · Team assignment"
 author: "Team Red Light: Claudia Ashworth, Lay'la Harmon, Nicole Liddicoat, Hope Stonner"
 date: Dec-11-2026
