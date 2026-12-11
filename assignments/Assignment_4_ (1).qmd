@@ -1,6 +1,7 @@
 ---
 title: "Assignment 4: Building Features, Watching What Happens"
 subtitle: "MUSA 5080 · Integrates Weeks 1–5"
+date: October 16, 2026
 author: "Nicole Liddicoat"
 format:
   html:

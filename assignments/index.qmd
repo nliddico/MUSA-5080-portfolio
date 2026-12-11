@@ -6,6 +6,7 @@ listing:
     - "assignment2  (1).qmd"
     - "Assignment_3.qmd"
     - "Assignment_4_ (1).qmd"
+    - "Assignment_5.qmd"
     - "A6_parole_reform.qmd"
     - "v6final-assignment.qmd"
   sort: false

@@ -2,7 +2,7 @@
 title: "Assignment 6: Parole Reform"
 subtitle: "MUSA 5080 · Fall 2026"
 author: "Nicole Liddicoat"
-date: today
+date: December 11, 2026
 format:
   html:
     code-fold: show
