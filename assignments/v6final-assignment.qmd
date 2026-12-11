@@ -1,5 +1,5 @@
 ---
-title: "Final Challenge "
+title: "Assignment 6: Predicting Childhood Lead Hotspots in Philadelphia"
 subtitle: "MUSA 5080 · Team assignment"
 author: "Team Red Light: Claudia Ashworth, Lay'la Harmon, Nicole Liddicoat, Hope Stonner"
 date: Dec-11-2026
@@ -18,9 +18,7 @@ Philadelphia's response to childhood lead poisoning is mostly reactive as the ci
 
 For every census tract, the model predicts the percent of screened children with elevated blood lead, and flags the top 25% as lead hotspots. It runs entirely on public data the city already has: Census housing and income data, the Water Department's lead service line inventory, demolition records and L&I code violations. The list can be rebuilt whenever those sources update.
 
-The model's typical miss is 2.70 percentage points. On 75 neighborhoods it never saw during training, its typical miss was 2.82 points, so it holds up on new data, and it correctly flagged 8 of the 11 real hotspots among them.
-
-The model is not equally accurate everywhere. In majority-Black neighborhoods it under-predicts lead rates by about 0.86 points on average, and its typical miss there (2.65 points) is about 60% larger than in other neighborhoods (1.63 points). If the city used the list as-is, the communities already most burdened by lead could be under-served. We recommend checking the list for this gap before each use, and adding outreach where the model is known to fall short.
+The model's average error is close to zero in both majority-Black and other neighborhoods, so it doesn't systematically over- or under-predict either group. But its misses are larger in majority-Black neighborhoods (2.57 points vs. 1.32 elsewhere), and it slightly under-predicts in higher-poverty neighborhoods. We recommend checking the list against these gaps before each use and adding outreach where the model is less precise.
 
 ## Part 0: Setup 
 
@@ -447,7 +445,7 @@ race_2015 <- get_acs(
     percent_hispanic = (hispanic_latino / total_population) * 100
   )
 ```
-### Join ACS to model
+#Join ACS to model
 ```{r}
 lead_model <- lead_model %>%
   left_join(st_drop_geometry(buildings_before_1980) %>% select(GEOID, percent_before_1980), by = "GEOID") %>%
@@ -649,7 +647,7 @@ train <- lead_model %>% filter(split == "train")
 test  <- lead_model %>% filter(split == "test")
 ```
 
-## Part 3: Model Building
+# Part 3: Model Building
 
 Our outcome is a continuous rate, so we used linear regression. We started with a one-predictor baseline and added predictors in groups, recording CV RMSE and Moran's I on the residuals.
 
@@ -733,15 +731,24 @@ model_log <- model_log %>%
   add_row(model = "m7", added = "Percent Housing built before 1940",
           cv_rmse = cv_rmse(f7, train), moran_i = mc7$statistic)
 
+#m8: Percent Black residents
+f8 <- perc_5plus_clean ~ percent_before_1980 + pct_lead_pipe +
+  percent_poverty + percent_renter_occupied + vacancy_rate + n_demos + n_lead_addr + median_home_value + percent_before_1940 + percent_black
+m8 <- lm(f8, data = train)
+mc8 <- moran.mc(residuals(m8), w_knn, nsim = 499)
+model_log <- model_log %>%
+  add_row(model = "m8", added = "Percent Black residents",
+          cv_rmse = cv_rmse(f8, train), moran_i = mc8$statistic)
+
 
 model_log
 ```
 
-Poverty, renters and vacancy produced the biggest drop in error (CV RMSE 3.44 → 2.92), and lead service lines were second (3.78 → 3.44). Demolitions helped only slightly (2.92 → 2.87). L&I lead violations, median home value and pre-1940 housing together brought CV RMSE down to 2.70.
+Poverty, renters and vacancy produced the biggest drop in error (CV RMSE 3.44 → 2.92), and lead service lines were second (3.78 → 3.44). Demolitions helped only slightly (2.92 → 2.87). L&I lead violations, median home value and pre-1940 housing together brought CV RMSE down to 2.70, and adding % Black residents (m8) brought it to 2.52.
 
 ### Models we tried and dropped
 
-We also tested adding % children under 5 and % Black residents to m4.
+We also tested adding % children under 5 to m4.
 ```{r}
 # t1: m4 + kids under 5
 f_u5 <- perc_5plus_clean ~ percent_before_1980 + pct_lead_pipe +
@@ -749,25 +756,21 @@ f_u5 <- perc_5plus_clean ~ percent_before_1980 + pct_lead_pipe +
 m_u5 <- lm(f_u5, data = train)
 mc_u5 <- moran.mc(residuals(m_u5), w_knn, nsim = 499)
 
-# t2: m4 + kids under 5 + % Black
-f_race <- perc_5plus_clean ~ percent_before_1980 + pct_lead_pipe +
-  percent_poverty + percent_renter_occupied + vacancy_rate + n_demos + percent_under5 + percent_black
-m_race <- lm(f_race, data = train)
-mc_race <- moran.mc(residuals(m_race), w_knn, nsim = 499)
 
-tibble(model = c("t1 (dropped)", "t2 (dropped)"),
-       added = c("% kids under 5", "% Black"),
-       cv_rmse = c(cv_rmse(f_u5, train), cv_rmse(f_race, train)),
-       moran_i = c(mc_u5$statistic, mc_race$statistic))
+tibble(model = "t1 (dropped)", added = "% kids under 5",
+       cv_rmse = cv_rmse(f_u5, train),
+       moran_i = mc_u5$statistic)
 ```
-% children under 5 barely changed the error (2.868 → 2.852), so we left it out. % Black lowered the error noticeably (2.852 → 2.627). That means that even after accounting for housing, pipes and poverty, majority-Black neighborhoods have higher lead rates than our other predictors explain, likely reflecting a long history of disinvestment those variables don't fully capture. We chose not to include race in the final model, because a city tool that targets inspections by a neighborhood's race is hard to defend. Instead we use it to check the model's fairness.
+% children under 5 barely changed the error (2.868 to 2.852), so we left it out.
 
 ## Part 4: Final Model
+
+Our final model, m8, adds % Black residents to m7. It lowered the CV RMSE from 2.70 to 2.52 and Moran's I to 0.30. Even after accounting for housing, pipes, poverty and violations, majority-Black neighborhoods have higher lead rates than those predictors explain, likely reflecting a long history of disinvestment and segregation that our other variables don't fully capture. Without race, the model consistently under-predicted lead in Black neighborhoods, so we include it to make the hotspot list more accurate for the children most affected. We discuss the trade-offs of using race under Limitations and Safeguards.
 
 ```{r}
 
 final_model <- perc_5plus_clean ~ percent_before_1980 + pct_lead_pipe +
-  percent_poverty + percent_renter_occupied + vacancy_rate + n_demos + n_lead_addr + median_home_value + percent_before_1940
+  percent_poverty + percent_renter_occupied + vacancy_rate + n_demos + n_lead_addr + median_home_value + percent_before_1940 + percent_black
 
 m8 <- lm(final_model, data = train)
 summary(m8)
@@ -781,26 +784,20 @@ mc8 <- moran.mc(train$resid_m8, w_knn, nsim = 499)
 mc8$statistic
 mc8$p.value
 
-model_log <- model_log %>%
-  add_row(model = "m8", added = "percent_before_1980 + pct_lead_pipe +
-  percent_poverty + percent_renter_occupied + vacancy_rate + n_demos + n_lead_addr + median_home_value + percent_before_1940",
-          cv_rmse = cv_rmse(final_model, train),
-          moran_i = as.numeric(mc8$statistic)
-          )
 ```
 
 ### Test RMSE
 
-On the 75 held-out test tracts, the model's typical miss (2.82 points) is close to its cross-validated error (2.70), so it works on neighborhoods it hasn't seen.
+On the 75 held-out test tracts, the model's typical miss (2.68 points) is close to its cross-validated error (2.52), so it works on neighborhoods it hasn't seen.
 ```{r}
 # Predict the test tracts with the final model
-test <- test %>% mutate(pred = predict(m7, test))
+test <- test %>% mutate(pred = predict(m8, test))
 
 # Test RMSE: typical miss on tracts the model never saw
 test_rmse <- sqrt(mean((test$perc_5plus_clean - test$pred)^2))
 
 # Compare to CV RMSE
-c(cv_rmse = cv_rmse(f7, train), test_rmse = test_rmse)
+c(cv_rmse = cv_rmse(final_model, train), test_rmse = test_rmse)
 ```
 
 
@@ -808,7 +805,7 @@ c(cv_rmse = cv_rmse(f7, train), test_rmse = test_rmse)
 
 ```{r}
 train_final <- train %>%
-  mutate(m_final_pred = fitted.values(m7),
+  mutate(m_final_pred = fitted.values(m8),
          ratio = m_final_pred / perc_5plus_clean)
 
 # label ratio
@@ -865,7 +862,7 @@ baseline_map(
 )
 ```
 
-Red tracts are where actual lead rates are higher than predicted (the model under-predicts); blue tracts are where they are lower. The model most often under-predicts lead in North Philadelphia and the lower Northwest, largely majority-Black neighborhoods, and it tends to over-predict along the Delaware River  and in parts of South Philadelphia.
+Red tracts are where actual lead rates are higher than predicted (the model under-predicts); blue tracts are where they are lower. The final model's errors are less clustered than the baseline's (Moran's I fell from 0.60 to 0.30).
 
 ```{r}
 #Final Map
@@ -884,7 +881,8 @@ final_map_data <- train %>%
         n_demos,
         n_lead_addr,
         median_home_value,
-        percent_before_1940
+        percent_before_1940,
+        percent_black
       ))
   )
 
@@ -898,7 +896,8 @@ final_model <- lm(
     n_demos +
     n_lead_addr +
     median_home_value +
-    percent_before_1940,
+    percent_before_1940 +
+    percent_black,
   data = final_map_data
 )
 
@@ -962,11 +961,11 @@ n_missed     <- sum(test$actual_hotspot & !test$predicted_hotspot)
 n_false      <- sum(!test$actual_hotspot & test$predicted_hotspot)
 ```
 
-On the 75 test tracts, the model flagged 8 of the 11 real hotspots. It missed 3 and raised 11 false alarms. A missed hotspot is the more serious mistake because children in that neighborhood would not get proactive outreach. A false alarm costs inspection time, but no child is harmed.
+On the 75 test tracts, the model flagged 9 of the 11 real hotspots. It missed 3 and raised 11 false alarms. A missed hotspot is the more serious mistake because children in that neighborhood would not get proactive outreach. A false alarm costs inspection time, but no child is harmed.
 
 ```{r}
 lead_model <- lead_model %>%
-  mutate(pred = predict(m7, lead_model),
+  mutate(pred = predict(m8, lead_model),
          predicted_hotspot = pred >= quantile(pred, 0.75))
 
 ggplot(lead_model) +
@@ -988,7 +987,7 @@ To see who is hurt when the model is wrong, we compared the final model's errors
 ```{r}
 fair <- train %>%
   st_drop_geometry() %>%
-  mutate(resid = residuals(m7),
+  mutate(resid = residuals(m8),
          black_group = if_else(percent_black >= 50, "Majority Black", "Not majority Black"),
          poverty_group = if_else(percent_poverty >= median(percent_poverty),
                                  "Higher poverty", "Lower poverty")) %>%
@@ -1003,14 +1002,16 @@ fair %>%
   summarize(tracts = n(), avg_error = mean(resid), avg_miss = mean(abs(resid)))
 ```
 
-The model's errors are not evenly spread. In the 122 majority-Black training tracts, the average error is +0.86 points, meaning actual lead rates are higher than the model predicts, and the typical miss is 2.65 points. In the 175 other tracts, the model slightly over-predicts (average error −0.60) and misses by only 1.63 points. Higher-poverty tracts show the same pattern on a smaller scale: an average error of +0.23 and a typical miss of 2.38, compared with −0.23 and 1.71 in lower-poverty tracts.
+The average error is close to zero in the 122 majority-Black training tracts (−0.07 points) and in the 175 other tracts (+0.05). The model's misses are larger in majority-Black tracts, though: a typical miss of 2.57 points, compared with 1.32 elsewhere. Higher-poverty tracts are slightly under-predicted (average error +0.16) and missed by more (2.15 vs. 1.52 in lower-poverty tracts)
 
-In other words, the model is most likely to miss children in majority-Black and higher-poverty neighborhoods, the communities already most burdened by lead. This matches what we saw when we tested race as a predictor: housing, pipes and poverty don't fully explain why lead rates are higher in Black neighborhoods.
+Before we added race, the model under-predicted lead in majority-Black tracts by about 0.86 points on average, so the kids it was most likely to miss lived in the neighborhoods already most burdened by lead. Including race closes that gap, but the larger misses in these neighborhoods mean the list is less precise there. 
+
+Because race is a predictor, majority-Black neighborhoods are more likely to be flagged partly because of their racial makeup. That directs more outreach to the children who were being missed, but it also means more inspections and repair costs fall on those neighborhoods, and it requires the city to be transparent about how the list is built.
 
 
 ## Limitations and Safeguards
 
-Our model has a few limitations. Redacted tracts were set to the minimum of 1 child, so their real lead rates may be higher, and the data only counts kids who were actually screened. The pipe data shows pipes as they are today, not in 2013–2015, and about 43% of pipes are still listed as unknown. L&I violations only show up where inspectors went, and the model's errors still cluster in certain neighborhoods. It also works at the tract level, so it can point to risky neighborhoods but not specific homes.
+Our model has a few limitations. Redacted tracts were set to the minimum of 1 child, so their real lead rates may be higher, and the data only counts kids who were actually screened. The pipe data shows pipes as they are today, not in 2013–2015, and about 43% of pipes are still listed as unknown. L&I violations only show up where inspectors went, and the model's errors still cluster in certain neighborhoods. It also works at the tract level, so it can point to risky neighborhoods but not specific homes. Our model also uses race (% Black residents). That makes it more accurate and closes the gap in who it misses, but a city tool that uses race to direct services needs clear oversight, since race stands in for the effects of segregation and disinvestment rather than causing lead exposure.
 
 To use the model responsibly, the city should check the hotspot list before each use to make sure majority-Black and higher-poverty neighborhoods aren't being missed, and add outreach where the model tends to under-predict. The list should add outreach, not replace testing anywhere. The city should also keep expanding screening and rebuild the model as new data comes in, especially as unknown pipes get identified.
 
