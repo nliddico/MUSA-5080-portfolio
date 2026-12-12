@@ -1,0 +1,100 @@
+---
+title: "Week 3: ggplot & more MOEs"
+description: "Visualization, uncertainty, and joins."
+date: 2026-09-11
+---
+
+## What We Did
+
+NOTES 09/11
+
+Visualization, EDA, MOEs again, joins.
+
+Worked through a practice demo with ACS poverty data (people below poverty level, NY counties, 2023 5-yr ACS)
+
+### MOE recap
+
+- moe_pct = moe / estimate * 100
+- Label reliability with case_when()
+    - < 5% → high confidence
+    - < 10% → moderate
+    - everything else → low confidence
+- case_when() = a bunch of if/else rules in order, TRUE ~ is the "everything else"
+
+### ggplot basics
+
+- ggplot(data) + aes() + geom_...()
+- aes = which columns go where (x, y, color, fill)
+- geom = what shape to draw
+    - geom_point() → scatter
+    - geom_col() → bars
+    - geom_errorbar() → error bars (ymin = estimate - moe, ymax = estimate + moe)
+- Layers get added with + (not the pipe!)
+- Color inside aes() = based on data. Color outside aes() = just make everything that color
+    - aes(color = "blue") does NOT make it blue lol → geom_point(color = "blue") does
+
+### Making a chart less horrible (step by step)
+
+1. Too many bars → arrange(desc(moe_pct)) %>% slice_head(n = 15)
+2. Names unreadable → coord_flip()
+3. Bars in random alphabetical order → reorder(NAME, estimate)
+4. Long names → str_remove(NAME, " County, New York")
+5. Fat error bars → width = 0.3
+6. Clean look → theme_minimal(), fill = "steelblue"
+7. Labels → labs(title, subtitle, x, y) + scale_y_continuous(labels = scales::comma)
+
+Always: title says what it is, subtitle says the data source/year
+
+### Derived uncertainty
+
+- Adding estimates together? You can't just add the MOEs
+    - moe_sum(moe, estimate) → combined MOE
+    - Adding them directly overstates the MOE (e.g. ~890 instead of 1,354)
+- Proportions (share of a county below poverty)
+    - share = part / total
+    - moe_prop(part, total, part_moe, total_moe)
+- output = "wide" → gets E and M columns side by side (below_povertyE, below_povertyM)
+
+### Change over time
+
+- Compare two NON-overlapping 5-yr ACS periods (2014–2018 vs 2019–2023)
+    - Overlapping years share the same survey responses, so don't compare them
+- bind_rows() → stack the two years
+- pivot_wider() → put the years side by side
+- Is the change real or just noise?
+    - SE = MOE / 1.645 (ACS MOEs are at 90% confidence)
+    - se_diff = sqrt(se_1² + se_2²)
+    - z = change / se_diff
+    - |z| > 1.645 → statistically significant
+- Only chart the significant changes, with error bars + dashed line at 0
+
+### Coefficient of variation (CV)
+
+- CV = (moe / 1.645) / estimate * 100
+- Jurjevich et al. (2018) thresholds
+    - CV < 12% → reliable
+    - 12–40% → somewhat reliable
+    - > 40% → unreliable
+- gt package → makes nice-looking tables (gt(), fmt_number(), cols_label(), tab_header())
+
+### Joins
+
+- Combine two tables that share an ID column
+- left_join(x, y, by = "GEOID") → keep every row in x, add matching columns from y
+- GEOID is the key for census data (see week 2)
+- Always check the row count after a join, it shouldn't change with a left_join
+
+### EDA
+
+- Look at the data before modeling anything
+- glimpse(), summary(), quick histograms/scatters
+- Check for NAs and weird values
+
+## Reflection
+
+Most of this week was about making charts that are actually readable and being honest about uncertainty. A number without its MOE can be really misleading, especially for small places. This connected directly to Assignment 2.
+
+## Questions I Still Have
+
+- When should I use CV vs moe_pct to judge reliability?
+- How do I decide what counts as "too unreliable" to use in a model?
