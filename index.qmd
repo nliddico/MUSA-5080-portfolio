@@ -31,4 +31,4 @@ Environmental Lab & Field Sciences specializing in GIS and Political Science. I'
 <!-- CHANGE THIS -->
 
 - Email: nliddico@upenn.edu
-- GitHub: [@nliddico](https://github.com/your-username)
+- GitHub: [@nliddico](https://github.com/nliddico)
