@@ -1,0 +1,54 @@
+---
+title: "Week 12: Space-Time Prediction"
+description: "Forecasting Indego bike share demand by station and hour."
+date: 2026-11-20
+---
+
+## What We Did
+
+NOTES 11/20
+
+Space-time modeling. Lab: predict Indego trips at every station for the 7–9 AM rush, using data you'd have at 6 AM.
+
+### Panels
+
+- Cross-section = one row per place
+- Panel = one row per place × time (station × hour)
+- 264 stations × 2,160 hours = 570,240 rows, but only ~122,000 are in the trip file
+- complete() → fill in the missing station-hours with 0
+    - Without the zeros every lag is wrong (the "1 hour ago" row is really 3 hours ago)
+
+### Temporal lags
+
+- Same station's count k hours earlier
+- arrange() + group_by(station) + lag()
+- lag1 (last hour), lag3, lag24 (same hour yesterday), lag168 (same hour last week)
+- Only use what you'd know at 6 AM → lag1 and lag2 aren't available yet
+- Before: features from nearby PLACES, now: features from nearby TIMES
+
+### Train/test by time
+
+- Train on the past (Jan–early Mar), test on the future (Mar 5–31)
+- Never the reverse
+- Stations that open in March can't be predicted by station fixed effects
+
+### Models
+
+- OLS predicts negative bike trips → Poisson
+- Reference = midnight on a Monday
+    - 8 AM → 6.6× the midnight rate
+    - Saturday → 27% fewer trips than Monday
+- Count predictors go in as log1p() in a Poisson model (raw lags made it worse)
+
+### Compare to simple baselines
+
+- Predict 0 everywhere, same hour last week, lookup table (avg by station + day + hour)
+- "Predict 0" has a good MAE because 73% of station-hours are zero lol
+- Lookup table had the best MAE, best model only slightly better on RMSE
+- MAE vs RMSE → which one matters depends on what the error means in real life (empty dock at rush hour)
+
+### Rare events
+
+- Feb 14 Eagles parade → 4,192 trips vs ~2,300 normal Friday
+- Can learn a rare event but a time split can't test it
+- Ridership changed between train and test → model under-predicted most March days

@@ -1,0 +1,54 @@
+---
+title: "Week 6: Linear Regression II (recorded)"
+description: "Feature engineering: logs, squares, categories, interactions, fixed effects."
+date: 2026-10-09
+---
+
+## What We Did
+
+NOTES 10/09 (recorded lecture, no in-person class)
+
+Feature engineering = changing the shape of the predictors so a straight line can use them. Needed for Part 5 of A4.
+
+- Same tracts as Week 5, drop missing rows ONCE so every model uses the same rows
+- Same CV folds for every model → differences come from the features, not luck
+- Keep a model log: fit, cross-validate, add a row
+- Judge new features by CV RMSE, not p-values
+
+### Logs
+
+- For skewed variables (income has a long right tail)
+- Think in percentages, not dollars ($20k → $40k matters way more than $180k → $200k)
+- log(0) = -Inf → use log1p(x) for counts that can be zero
+- How to read them
+    - y ~ log(x) → +1% of X = +β/100 units of Y
+    - log(y) ~ x → +1 unit of X ≈ 100·β % change in Y
+    - log(y) ~ log(x) → +1% of X ≈ β % change in Y (elasticity)
+- Trap: if you log Y, RMSE is in log-dollars → exp() predictions back to dollars before comparing
+
+### Squared terms
+
+- When the scatterplot bends
+- I(x^2) → I() means "actually do the math"
+- Can't read the two coefficients alone, the effect depends on the value
+- Don't predict outside the range you trained on, the curve keeps going
+
+### Categories
+
+- case_when() or cut(), then make it a factor
+- R makes k − 1 dummy variables, the one left out is the reference level
+- Every coefficient = comparison to the reference group
+- Changing the reference doesn't change the predictions, just the sentence
+- Binning throws away info → only helps if the relationship really jumps
+
+### Interactions
+
+- a * b → slope can be different for each group
+- Only use with a reason, each one adds more coefficients
+
+### Fixed effects
+
+- A category for a place (ex. Philly's 18 planning districts)
+- Soaks up everything about a place you didn't measure
+- Tells you WHERE, never WHY
+- Small groups can end up all in one test fold → merge small groups first

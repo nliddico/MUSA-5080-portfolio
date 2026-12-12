@@ -1,0 +1,49 @@
+---
+title: "Week 10: Geographic CV & Logistic Regression I"
+description: "A fair test for spatial models, and predicting a yes/no outcome."
+date: 2026-11-06
+---
+
+## What We Did
+
+NOTES 11/06
+
+Geographic cross-validation, logistic regression, thresholds. A6 assigned.
+
+The pipeline: outcome → unit of analysis → features → model → CV → prediction → decision
+
+### Geographic CV
+
+- Random folds flatter spatial models
+    - Every test cell is surrounded by training cells with almost the same features + outcome
+    - = proximity leakage
+- Fix: hold out a whole district at a time
+    1. Give each cell a police district (use the centroid)
+    2. map_dfr() over districts: hide one, fit on the rest, predict it, score it (MAE)
+    3. Map the error by district → it's not the same everywhere
+- Tiny folds → noisy errors
+
+### Logistic regression
+
+- Outcome is 0/1 (rearrested within 2 years?)
+- Data: ProPublica COMPAS file, Broward County FL, 6,172 people, 45.5% rearrested
+- The outcome is a new ARREST, not a new crime
+- Why not OLS? → predicts probabilities above 1 or below 0
+- Probability → odds → log-odds
+    - odds = p / (1 − p) (0.8 → 4 to 1)
+    - log-odds goes from −∞ to +∞, so a straight line works there
+    - p = 0.5 → log-odds 0
+- Fit a line on log-odds, read it as an S-curve in probability
+- glm(y ~ ..., family = binomial)
+
+### New models all the time
+
+- House → OLS → dollars
+- Grid cell → Poisson → expected count
+- Person → logistic → probability
+- Link function: transform so the line can't give nonsense, fit, transform back
+
+### From probability to decision
+
+- Pick a threshold to turn a probability into a 0/1 decision
+- The threshold is a choice about which mistakes you'd rather make

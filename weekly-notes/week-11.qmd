@@ -1,0 +1,55 @@
+---
+title: "Week 11: Logistic Regression II"
+description: "Recidivism, confusion matrices, and whether race-blind means fair."
+date: 2026-11-13
+---
+
+## What We Did
+
+NOTES 11/13
+
+Logistic regression II, recidivism, bias and fairness. Worked lab on COMPAS → then A6 on Georgia parole data.
+
+### Odds ratios
+
+- exp(coef(model)) → odds ratios
+- Every odds ratio is a comparison, everything else held the same
+    - priors 1.17 → one more prior = 17% higher odds of rearrest
+    - age 0.96 → one year older = 4% lower odds
+- Change in odds is constant, change in probability is NOT (biggest near 50%)
+
+### Predictions + thresholds
+
+- predict(model, type = "response") → probability for each person
+- Flag anyone ≥ 0.5 (or another cutoff)
+- Confusion matrix
+    - TP: flagged + rearrested
+    - FP: flagged, NOT rearrested
+    - FN: not flagged, WAS rearrested
+    - TN: not flagged, not rearrested
+- Sensitivity = caught / all rearrested
+- Specificity = cleared / all not rearrested
+- Lower the cutoff → catch more people AND flag more people who weren't rearrested
+- rates_at() function to try a bunch of thresholds
+
+### ROC + AUC (pROC)
+
+- ROC = every threshold at once
+- AUC = how well it ranks people (0.5 = coin flip)
+- Our 5-variable model ≈ COMPAS (0.73 vs 0.71)
+- AUC doesn't tell you which threshold to pick
+
+### Is it race-blind?
+
+- Race NOT in the model, but...
+- False positive rate: 0.29 for Black defendants vs 0.14 for white defendants
+- Race gets in through the variables that ARE in the model (priors, age)
+    - Priors = past arrests → depend on where police patrol
+- Putting race back in barely changes anything → leaving it out bought very little
+- Calibration: same predicted probability ≈ same actual rate for both groups
+    - BUT error rates are still really different → can't have both kinds of fairness at once
+
+### For A6
+
+- Outcome = recid, fit on train, predict on test (newdata = test)
+- Check for leakage: what would you know at the moment of decision?

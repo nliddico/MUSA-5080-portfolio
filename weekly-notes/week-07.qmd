@@ -1,0 +1,45 @@
+---
+title: "Week 7: Spatial Autocorrelation & Moran's I"
+description: "Where is the model wrong? Do the errors cluster?"
+date: 2026-10-16
+---
+
+## What We Did
+
+NOTES 10/16
+
+Recap, worked example, spatial autocorrelation, Moran's I. A5 assigned (house price prediction).
+
+### Recap
+
+- Logged predictor: β / 100 = change in Y for a 1% change in X
+- "The fold that broke" → a small district was all in the test fold, so the model never saw it. Merge small groups before CV
+
+### From tracts to houses
+
+- Unit: tract (polygon) → single sale (point)
+- n: ~400 → ~20,000
+- Count crimes IN the tract → crimes within 660 ft of the house (buffer)
+- Distance to nearest → mean distance to the 5 nearest (kNN)
+- Not every sale is a market sale ($1 family transfers, sheriff sales) → deciding what counts is a modeling decision, write it down
+- Buffer count has lots of zeros, kNN is never zero → try both, let CV RMSE decide
+
+### Where is the model wrong?
+
+- residual = actual − predicted
+- Red on the map = actual higher than predicted (we under-predicted)
+- Tobler: near things are more related than distant things
+- If neighbors have related errors → the model is missing something about place
+
+### Moran's I
+
+- Spatial lag = average residual of my 5 nearest neighbors
+- Plot me vs. my neighbors → the slope is Moran's I
+- Question it's asking: when I'm above average, are my neighbors too?
+- Reading it
+    - near +1 → errors cluster, missing something about place
+    - near 0 → no pattern, errors look like noise
+    - below 0 → neighbors differ (rare for errors)
+- moran.mc() → shuffles residuals 499 times to see if the real I beats chance
+- With 20,000 houses everything is "significant" → watch the SIZE of I fall as you add features
+- Add Moran's I to the model log next to CV RMSE

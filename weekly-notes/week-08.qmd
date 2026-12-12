@@ -1,0 +1,49 @@
+---
+title: "Week 8: LISA & Spatial Feature Engineering"
+description: "Local Moran's I, and three ways to measure 'near'."
+date: 2026-10-23
+---
+
+## What We Did
+
+NOTES 10/23
+
+Local spatial autocorrelation, spatial feature engineering, RealPage.
+
+### Global → local
+
+- Global Moran's I = one number (do errors cluster?)
+- Local Moran's I (LISA) = one number per house (WHERE do they cluster?)
+- Me × my neighbors' average, scaled
+- Average of all the local values = the global I
+
+### Four quadrants (read as errors)
+
+- High–High → a pocket the model under-predicts, missing amenity
+- Low–Low → a pocket the model over-predicts, missing disamenity (as an assessment = over-taxed)
+- High–Low / Low–High → one house different from its block, something about the house itself
+- Clusters → point to a place, build a spatial feature
+- Outliers → point to a house, check the data
+
+### Using the LISA map as a to-do list
+
+1. Fit, get out-of-fold residuals
+2. Global I → quick check
+3. LISA map → where are the clusters?
+4. What's there that the model doesn't know about? Can I measure it with open data?
+5. Build the feature, refit, log CV RMSE + Moran's I
+6. Did the cluster shrink? If not, the guess was wrong (still useful info)
+
+### Operationalizing "near" (word of the week)
+
+- Buffer count → incidents within 660 ft, "how much is around me?" (lots of zeros, radius is a choice)
+- Nearest distance → ft to the single closest one (one odd point decides everything)
+- kNN mean distance → mean ft to the 5 closest (smooth, never zero, k is a choice)
+- Pick 2–3 values with a reason BEFORE looking, let CV RMSE choose
+- Log distances (100 → 500 ft matters more than 5,000 → 5,400 ft)
+- None of these use prices → no leakage
+
+### Other stuff
+
+- RealPage video → rent-setting algorithm, algorithms in housing
+- RFP + bid form activity: should we build this?

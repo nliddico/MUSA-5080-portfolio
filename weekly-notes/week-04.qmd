@@ -1,0 +1,85 @@
+---
+title: "Week 4: Spatial Data & sf"
+description: "sf, CRS, spatial joins, and maps that aren't horrid."
+date: 2026-09-18
+---
+
+## What We Did
+
+NOTES 09/18
+
+Spatial data, sf, spatial operations, neighborhood indicators.
+
+Lab: how many Indego stations are in / near each Philly tract, and which tracts lack service
+
+### What is sf?
+
+- sf = simple features (points, lines, polygons)
+- An sf object is just a data frame + a geometry column
+    - One row = one place, all the dplyr verbs still work
+- Geometry is "sticky" → select() can't drop it
+    - Only way out: st_drop_geometry()
+- Turn a lat/lon table into points: st_as_sf(coords = c("lon", "lat"), crs = 4326)
+- get_acs(geometry = TRUE) → tracts come with shapes
+- progress_bar = FALSE so the rendered file isn't full of junk
+
+### st_ = "spatial type"
+
+- Same names as spatial SQL (PostGIS)
+- Type st_ + Tab in RStudio for the menu
+- Don't mix these up
+    - st_intersects() → TRUE/FALSE, do they touch?
+    - st_intersection() → actually cuts the shapes
+    - st_set_crs() → just writes a label
+    - st_transform() → actually converts the coordinates
+
+### The one rule: same CRS
+
+- Check first, transform second, measure third
+- st_crs(x)$epsg, st_crs(x)$units
+- 4326 = lat/lon in degrees → store and share in this
+- 2272 = PA South State Plane in US feet → analyze in this
+- Buffers/distances in degrees are meaningless
+- Maps don't error! geom_sf() reprojects for you, so "the map looks fine" ≠ the analysis is right
+
+### When to drop geometry
+
+- Drop it → summarizing, counting after a spatial join, writing a CSV (faster)
+- Keep it → mapping, any more st_ operations
+- Pattern: one spatial master layer, make plain tables next to it, left_join() back by GEOID to map
+
+### Two kinds of joins
+
+- Join by WHERE → st_join(stations, tracts) (which tract is each station in?)
+- Join by WHAT → left_join(counts, by = "GEOID")
+- anti_join() → which rows DIDN'T match (good for checking)
+- Always check row counts after a join
+
+### Function menu
+
+- Ask about it → st_crs(), st_bbox(), st_area()
+- Change it → st_transform(), st_buffer(), st_centroid(), st_union()
+- Compare two → st_intersects(), st_within(), st_distance(), st_nearest_feature()
+- Combine two → st_join(), st_filter(), st_intersection()
+- lengths(st_intersects(tracts, stations)) → a count per tract (usually what you want)
+- st_distance(a, b) gives a matrix → use st_nearest_feature() + by_element = TRUE for one number per row
+- Distances/areas come back with units → as.numeric(), then / 5280 for miles
+
+### Three questions, three answers
+
+1. How many stations per tract? → lengths(st_intersects())
+2. How far is the nearest station? → st_centroid() + st_nearest_feature() + st_distance()
+3. Which tracts lack service? → st_buffer(2640) (half mile in feet) + st_union() + st_filter(.predicate = st_disjoint)
+
+- Picking the predicate (touches vs. fully inside) is a policy decision, not just a technical one
+- Check: sum of counts should equal number of stations (points on boundaries can count twice)
+
+### Maps that aren't horrid
+
+- theme_void() → no gray panel, grid, or lat/lon labels
+- Classed fill with cut() → 4–6 bins with round human breaks ($30k, $50k...)
+- Thin white borders (color = "white", linewidth = 0.05)
+- Real title, legend title, caption with the source
+- na.value = "grey90" → missing should be visible, not a hole
+- Sequential palette for low → high, diverging only with a real middle, never rainbow
+- Map rates, not counts (otherwise it's just a population map)

@@ -1,0 +1,64 @@
+---
+title: "Week 5: Linear Regression I"
+description: "Regression for prediction, train/test, and cross-validation."
+date: 2026-09-25
+---
+
+## What We Did
+
+NOTES 09/25
+
+Linear regression, making predictions, where the model is wrong.
+
+Lab: predict median rent for every Philly tract, so a housing agency can flag tracts with rents way above what we'd expect
+
+### Explain vs. predict (Shmueli reading)
+
+- β̂ problem → explaining, care about the coefficients
+- ŷ problem → predicting, care about how close the predictions are
+- Same model output, two different questions
+- Ex. bike share stations
+    - β̂: can't say stations RAISE rent (they're just in places that are already pricey)
+    - ŷ: still fine to keep in a prediction model if it helps predict
+
+### Fitting a model
+
+- lm(y ~ x1 + x2, data = tracts)
+- summary() → coefficients, p-values, R²
+- Always translate units → coef * 10000 = rent change for +$10k income
+- Small p-value ≠ big effect
+- Drop NA rows yourself on purpose and count them (otherwise lm drops them quietly and residuals won't line up)
+- Look at a scatterplot before fitting anything (geom_smooth(method = "lm"))
+
+### Residuals
+
+- residual = actual − predicted
+- Check if the biggest misses are where the ACS estimate is noisy (high CV)
+    - Some of the "error" is just survey noise, not a model failure
+
+### Fit vs. prediction
+
+- R² on the data you trained on looks better than it really is
+- Two different CVs!
+    - Week 3 CV = coefficient of variation (how noisy is one estimate)
+    - Today's CV = cross-validation (how well does the model predict new data)
+- Train/test split
+    - set.seed(5080)
+    - sample 80% for training, 20% test
+    - predict(model, newdata = test)
+    - RMSE = sqrt(mean((actual − predicted)²))
+- k-fold cross-validation (caret)
+    - train(..., method = "lm", trControl = trainControl(method = "cv", number = 10))
+    - Every row gets a turn in the test fold
+    - Compare models with CV RMSE, not R²
+
+### Other checks
+
+- Breusch-Pagan test (lmtest) → are the errors bigger for some values than others (heteroskedasticity)
+- Residual maps → do the misses cluster in certain parts of the city?
+
+### Readings
+
+- Shmueli, "To Explain or to Predict?"
+- Comparing 5-year ACS estimates over time (only compare non-overlapping periods)
+- sf cheat sheet

@@ -1,0 +1,52 @@
+---
+title: "Week 9: Count Models & Predictive Policing"
+description: "Fishnets, Poisson, and dirty data."
+date: 2026-10-30
+---
+
+## What We Did
+
+NOTES 10/30
+
+Counts, fishnets, predictive policing, dirty data.
+
+Lab: predict 2025 burglaries in Chicago from 2024 features
+
+### Should we even build this?
+
+- "A statistically good model can still be socially harmful"
+- The sales pitch: efficient, objective, proactive, data-driven
+- But it assumes crime data = actual crime (it doesn't)
+
+### Dirty data (Richardson, Schultz & Crawford 2019)
+
+- Fabricated / manipulated data (juking the stats, false arrests)
+- Biased data → over-policed areas have more recorded "crime"
+- Missing data → unreported crimes, low trust in police
+- Proxy problems → arrests ≠ crimes, calls ≠ need
+- Feedback loop: model says neighborhood X → police sent to X → more arrests in X → model "confirmed" → repeat
+
+### Workflow
+
+1. Fishnet = grid of cells (500 ft in Philly) instead of neighborhoods
+2. Count burglaries per cell (2024 for features, 2025 for the outcome)
+3. Baseline to beat: kernel density (KDE) of last year's burglaries
+4. Features (ex. 311 abandoned cars)
+    - count in the cell
+    - kNN mean distance (log it)
+    - LISA hotspots → distance to the nearest hotspot
+5. Count models
+6. Spatial CV (leave one district out)
+7. Compare to KDE on 2025
+
+### Why not OLS for counts?
+
+- Most cells are zero, counts can't go negative, OLS can predict negatives
+- Poisson → models log(expected count), family = poisson
+- Poisson assumes mean = variance
+- If variance > mean (overdispersion) → negative binomial (MASS::glm.nb())
+
+### Socrata tips (Chicago portal)
+
+- Filter values in single quotes, case-sensitive ('BURGLARY')
+- Always set $limit or it stops at 1,000 rows
